@@ -1,0 +1,79 @@
+# ============================================================
+# Temu 自动化工具 — 全局配置
+# ============================================================
+# 修改此文件适配你自己的环境
+# 完整注释版参考 config.example.yaml
+# ============================================================
+
+data:
+  base_dir: "E:\\temu店铺数据"
+  jit_sales_dir: "E:\\temu店铺数据\\每日JIT销售数据"
+  jit_shengdan_dir: "/mnt/e/temu店铺数据/02_JIT数据/每日JIT剩单"
+  report_dir: "/home/hermes/temu-automation/daily-reports"
+  aggregate_output: "E:\\temu店铺数据\\JIT销售分析汇总_522.md"
+  vmi_output: "E:\\temu店铺数据\\VMI备货策略建议_522.md"
+
+feishu:
+  webhook: "https://open.feishu.cn/open-apis/bot/v2/hook/0e434a93-31e6-40c8-aad2-c06675acd95b"
+
+routing:
+  芯隆一店: "詹嘉豪组"
+  芯隆二店: "詹嘉豪组"
+  翊萱: "詹嘉豪组"
+  彦朵: "詹嘉豪组"
+  安瑜: "詹嘉豪组"
+  凯途: "詹嘉豪组"
+  煌威: "杨青青组"
+  温州煌耀: "杨青青组"
+  涵灏: "杨青青组"
+  践邺: "杨青青组"
+  浩泽: "徐莲莲组"
+  曜泽: "徐莲莲组"
+  一元: "徐莲莲组"
+  宸源: "徐莲莲组"
+  温州煌熠: "徐莲莲组"
+  广汇: "徐莲莲组"
+  隆济: "张小勇组"
+  云顶: "张小勇组"
+  星瑜: "张小勇组"
+  隆壹: "张玉组"
+  芭诗: "张玉组"
+  怡隆: "张玉组"
+  骏驰: "张玉组"
+  靖宸: "张玉组"
+  蓝弧: "张玉组"
+
+store_name_map:
+  yilongnvxie: "怡隆女鞋"
+  longyinvxie: "隆壹女鞋"
+  longjimaoyi: "隆济贸易"
+  bashinvxie: "芭诗女鞋"
+  yixuashisxuan: "翊萱"
+  yundingmaoyi: "云顶贸易"
+  yiyuanshangmao: "一元商贸"
+  huangyaonvxie: "曜泽女鞋"
+  hanyingnvxie: "涵灏女鞋"
+  Xingyunvxie: "星瑜女鞋"
+  Yaoyenvxie: "曜泽女鞋"
+  jingcheng: "靖宸"
+  Huangweinvxie: "煌威女鞋"
+  Haozenvxie: "浩泽女鞋"
+  xinlongtong: "芯隆一店"
+  Xinlong Trading Co Ltd: "芯隆二店"
+  Kaitunvxie: "凯途"
+  Anyunvxie: "安瑜"
+  Yanduo: "彦朵"
+  Jianyenvxie: "践邺"
+  xinlong: "芯隆一店"
+  jingchengnvxie: "靖宸"
+
+analysis:
+  restock_date: "2026-05-10"
+  may16_date: "2026-05-16"
+
+vmi:
+  lead_time_days: 7
+  safety_days: 3
+
+schedule:
+  daily_jit_report: "0 8 * * *"

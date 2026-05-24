@@ -1,0 +1,108 @@
+# ============================================================
+# Temu 自动化工具 — 配置文件示例
+# ============================================================
+# 使用方法：
+#   1. 复制此文件为 config.yaml
+#   2. 修改成你自己的路径/账号/Webhook
+#   3. 运行脚本时自动读取 config.yaml
+#
+# 📍 路径支持两种格式：
+#   - Windows 格式: E:\temu店铺数据
+#   - WSL 格式:    /mnt/e/temu店铺数据
+# ============================================================
+
+# --- 数据路径设置 ---
+data:
+  # 店铺Excel数据根目录（25家店的日销售数据）
+  base_dir: "E:\\temu店铺数据"
+
+  # JIT 销售数据目录（每日JIT快照Excel）
+  jit_sales_dir: "E:\\temu店铺数据\\每日JIT销售数据"
+
+  # JIT 剩单目录（每日JIT漏单Excel，含颜色标记）
+  jit_shengdan_dir: "/mnt/e/temu店铺数据/02_JIT数据/每日JIT剩单"
+
+  # 报告输出目录（生成的txt报告放这里）
+  report_dir: "./reports"
+
+  # 聚合报告输出文件路径（markdown格式）
+  aggregate_output: "./output/JIT销售分析汇总.md"
+  vmi_output: "./output/VMI备货策略建议.md"
+
+# --- 飞书通知设置 ---
+feishu:
+  # 飞书机器人Webhook地址（从飞书群设置中获取）
+  webhook: "https://open.feishu.cn/open-apis/bot/v2/hook/你的Webhook地址"
+
+# --- 店铺运营组映射 ---
+# key=店铺中文名, value=运营组名称
+# 用于按组汇总统计
+routing:
+  芯隆一店: "詹嘉豪组"
+  芯隆二店: "詹嘉豪组"
+  翊萱: "詹嘉豪组"
+  彦朵: "詹嘉豪组"
+  安瑜: "詹嘉豪组"
+  凯途: "詹嘉豪组"
+  煌威: "杨青青组"
+  温州煌耀: "杨青青组"
+  涵灏: "杨青青组"
+  践邺: "杨青青组"
+  浩泽: "徐莲莲组"
+  曜泽: "徐莲莲组"
+  一元: "徐莲莲组"
+  宸源: "徐莲莲组"
+  温州煌熠: "徐莲莲组"
+  广汇: "徐莲莲组"
+  隆济: "张小勇组"
+  云顶: "张小勇组"
+  星瑜: "张小勇组"
+  隆壹: "张玉组"
+  芭诗: "张玉组"
+  怡隆: "张玉组"
+  骏驰: "张玉组"
+  靖宸: "张玉组"
+  蓝弧: "张玉组"
+
+# --- 店铺名称映射 ---
+# key=英文/拼音标识（来自Excel文件名）, value=中文店铺名
+# 用于JIT剩单报告中的店铺名显示
+store_name_map:
+  yilongnvxie: "怡隆女鞋"
+  longyinvxie: "隆壹女鞋"
+  longjimaoyi: "隆济贸易"
+  bashinvxie: "芭诗女鞋"
+  yixuashisxuan: "翊萱"
+  yundingmaoyi: "云顶贸易"
+  yiyuanshangmao: "一元商贸"
+  huangyaonvxie: "曜泽女鞋"
+  hanyingnvxie: "涵灏女鞋"
+  Xingyunvxie: "星瑜女鞋"
+  Yaoyenvxie: "曜泽女鞋"
+  jingcheng: "靖宸"
+  Huangweinvxie: "煌威女鞋"
+  Haozenvxie: "浩泽女鞋"
+  xinlongtong: "芯隆一店"
+  Xinlong Trading Co Ltd: "芯隆二店"
+  Kaitunvxie: "凯途"
+  Anyunvxie: "安瑜"
+  Yanduo: "彦朵"
+  Jianyenvxie: "践邺"
+  xinlong: "芯隆一店"
+  jingchengnvxie: "靖宸"
+
+# --- 分析日期设置 ---
+analysis:
+  # safety-stock.py 默认分析日期（格式：YYYY-MM-DD）
+  restock_date: "2026-05-10"
+  # store-analyzer.py 分析日期（格式：YYYY-MM-DD，用于匹配文件名）
+  may16_date: "2026-05-16"
+
+# --- VMI 参数 ---
+vmi:
+  lead_time_days: 7      # 备货周期（天）
+  safety_days: 3         # 安全库存天数
+
+# --- 定时任务 ---
+schedule:
+  daily_jit_report: "0 8 * * *"   # cron 表达式：每天早上8点执行

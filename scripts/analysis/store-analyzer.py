@@ -1,27 +1,54 @@
+#!/home/hermes/.local/bin/uv run
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#   "openpyxl",
+# ]
+# ///
+"""
+多店销售数据分析 — 从config.yaml读取配置
+分析所有店铺的销售数据，按组别汇总，输出排名和洞察。
+
+用法:
+  uv run store-analyzer.py                           # 使用config.yaml
+  uv run store-analyzer.py --date 2026-05-16
+  uv run store-analyzer.py --base-dir /mnt/e/temu店铺数据
+"""
+
+import argparse
+import os
+import re
+import sys
 import zipfile
 import xml.etree.ElementTree as ET
-import os
-import sys
-import re
 
-sys.stdout.reconfigure(encoding='utf-8')
+# 找到仓库根目录并加入 sys.path
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.abspath(os.path.join(_SCRIPT_DIR, '..', '..'))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
-ROUTING = {
-    '芯隆一店': '詹嘉豪组', '芯隆二店': '詹嘉豪组', '翊萱': '詹嘉豪组',
-    '彦朵': '詹嘉豪组', '安瑜': '詹嘉豪组', '凯途': '詹嘉豪组',
-    '煌威': '杨青青组', '温州煌耀': '杨青青组', '涵灏': '杨青青组', '践邺': '杨青青组',
-    '浩泽': '徐莲莲组', '曜泽': '徐莲莲组', '一元': '徐莲莲组',
-    '宸源': '徐莲莲组', '温州煌熠': '徐莲莲组', '广汇': '徐莲莲组',
-    '隆济': '张小勇组', '云顶': '张小勇组', '星瑜': '张小勇组',
-    '隆壹': '张玉组', '芭诗': '张玉组', '怡隆': '张玉组',
-    '骏驰': '张玉组', '靖宸': '张玉组', '蓝弧': '张玉组'
-}
+from scripts.utils.config_loader import load_config  # noqa: E402
+
 NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description='多店销售数据分析 — 按组别/店铺汇总'
+    )
+    parser.add_argument('--config', '-c', default=None,
+                        help='配置文件路径')
+    parser.add_argument('--date', '-d', default=None,
+                        help='分析日期 (YYYY-MM-DD，覆盖config.yaml中的may16_date)')
+    parser.add_argument('--base-dir', '-b', default=None,
+                        help='数据根目录（覆盖config.yaml配置）')
+    return parser.parse_args()
+
 
 def parse_xlsx_sales(filepath):
     """Parse xlsx and return (total_today, total_7d, total_30d, sku_count)"""
     with zipfile.ZipFile(filepath) as z:
-        # Read shared strings
         shared_xml = z.read('xl/sharedStrings.xml').decode('utf-8')
         ss_root = ET.fromstring(shared_xml)
         strings = []
@@ -30,7 +57,6 @@ def parse_xlsx_sales(filepath):
             text = ''.join(t.text or '' for t in t_els)
             strings.append(text)
 
-        # Parse sheet1
         sheet_xml = z.read('xl/worksheets/sheet1.xml').decode('utf-8')
         s_root = ET.fromstring(sheet_xml)
         rows = s_root.findall('.//{%s}row' % NS)
@@ -57,11 +83,9 @@ def parse_xlsx_sales(filepath):
                             v = strings[idx]
                     vals[col] = v
 
-            # Check if header row
             col_a = vals.get('A', '')
             col_b = vals.get('B', '')
 
-            # Skip header
             if '商品信息' in str(col_a) or 'SKU信息' in str(col_b):
                 header_found = True
                 continue
@@ -69,11 +93,9 @@ def parse_xlsx_sales(filepath):
             if not header_found:
                 continue
 
-            # Skip total/合计 rows
             if '合计' in str(col_b) or '合计' in str(col_a):
                 continue
 
-            # Get numeric values
             try:
                 today = int(float(vals.get('C', '0') or 0))
             except:
@@ -96,7 +118,27 @@ def parse_xlsx_sales(filepath):
 
 
 def main():
-    base_dir = r'E:\temu店铺数据'
+    args = parse_args()
+    config = load_config(args.config)
+
+    routing = config.get('routing', {})
+    base_dir = args.base_dir or config.get('data', {}).get(
+        'base_dir', r'E:\temu店铺数据')
+    date_str = args.date or config.get('analysis', {}).get(
+        'may16_date', '2026-05-16')
+
+    if not os.path.isdir(base_dir):
+        print(f"❌ 数据目录不存在: {base_dir}")
+        print(f"   请检查 config.yaml 中的 base_dir 配置")
+        sys.exit(1)
+
+    sys.stdout.reconfigure(encoding='utf-8')
+
+    print(f"📊 多店销售数据分析")
+    print(f"  数据目录: {base_dir}")
+    print(f"  分析日期: {date_str}")
+    print(f"  店铺数量: {len(routing)}")
+
     folders = {f: os.path.join(base_dir, f) for f in os.listdir(base_dir)
                if os.path.isdir(os.path.join(base_dir, f))}
 
@@ -107,7 +149,7 @@ def main():
     grand_30d = 0
     grand_sku = 0
 
-    for store, group in ROUTING.items():
+    for store, group in routing.items():
         target = next((f for f in folders if store in f), None)
         if not target:
             missing.append(f'{store}(无目录)')
@@ -115,30 +157,34 @@ def main():
 
         folder_path = folders[target]
         date_files = [f for f in os.listdir(folder_path)
-                      if '2026-05-16' in f and f.endswith('.xlsx') and not f.startswith('~$')]
+                      if date_str in f and f.endswith('.xlsx') and not f.startswith('~$')]
 
         if not date_files:
-            results.append({'store': store, 'group': group, 'today': 0, 'd7': 0, 'd30': 0, 'sku': 0, 'error': '无文件'})
+            results.append({
+                'store': store, 'group': group,
+                'today': 0, 'd7': 0, 'd30': 0, 'sku': 0, 'error': '无文件'
+            })
             continue
 
         filepath = os.path.join(folder_path, date_files[0])
         try:
             today, d7, d30, sku = parse_xlsx_sales(filepath)
-            results.append({'store': store, 'group': group, 'today': today, 'd7': d7, 'd30': d30, 'sku': sku})
+            results.append({
+                'store': store, 'group': group,
+                'today': today, 'd7': d7, 'd30': d30, 'sku': sku
+            })
             grand_today += today
             grand_7d += d7
             grand_30d += d30
             grand_sku += sku
         except Exception as e:
-            results.append({'store': store, 'group': group, 'today': 0, 'd7': 0, 'd30': 0, 'sku': 0, 'error': str(e)[:60]})
+            results.append({
+                'store': store, 'group': group,
+                'today': 0, 'd7': 0, 'd30': 0, 'sku': 0,
+                'error': str(e)[:60]
+            })
 
-    # Print results
-    print('=' * 80)
-    print('25家店铺 5月16日 销售数据分析报告')
-    print('=' * 80)
-    print()
-
-    # Group summary
+    # 按组别汇总
     groups = {}
     for r in results:
         g = r['group']
@@ -150,10 +196,18 @@ def main():
         groups[g]['sku'] += r['sku']
         groups[g]['stores'] += 1
 
+    # 打印结果
+    print()
+    print('=' * 80)
+    print(f'{len(routing)}家店铺 {date_str} 销售数据分析报告')
+    print('=' * 80)
+    print()
     print('【按组别汇总】')
     print(f"{'组别':<12} {'店铺数':>6} {'SKU数':>6} {'今日销量':>8} {'近7日均':>10} {'近30日均':>10} {'占总比':>8}")
     print('-' * 70)
-    for g in ['詹嘉豪组', '杨青青组', '徐莲莲组', '张小勇组', '张玉组']:
+
+    group_order = ['詹嘉豪组', '杨青青组', '徐莲莲组', '张小勇组', '张玉组']
+    for g in group_order:
         if g in groups:
             d = groups[g]
             pct = d['today'] / grand_today * 100 if grand_today else 0
@@ -169,7 +223,6 @@ def main():
     print(f'整体近7日均销: {avg7_all:.1f} | 近30日均销: {avg30_all:.1f}')
     print()
 
-    # Store detail
     print('【各店铺明细】')
     print(f"{'店铺':<10} {'组别':<10} {'SKU数':>6} {'今日':>6} {'近7天':>7} {'7日均':>8} {'排名':>5}")
     print('-' * 65)
@@ -183,27 +236,26 @@ def main():
         print()
         print(f'缺失店铺: {", ".join(missing)}')
 
-    # Top/Bottom analysis
     print()
     print('=' * 80)
     print('【关键洞察】')
-    print(f'TOP1 店铺: {sorted_results[0]["store"]} = {sorted_results[0]["today"]} 单')
-    bottom_stores = [r for r in sorted_results if r['today'] == 0 and not r.get('error')]
+    if sorted_results:
+        print(f'TOP1 店铺: {sorted_results[0]["store"]} = {sorted_results[0]["today"]} 单')
     zero_sale = [r for r in sorted_results if r['today'] == 0]
     if zero_sale:
         print(f'零销店铺: {len(zero_sale)}家 - {", ".join([r["store"] for r in zero_sale])}')
 
-    # Group ranking
     print()
     print('组别销量排名:')
     sorted_groups = sorted(groups.items(), key=lambda x: x[1]['today'], reverse=True)
     for i, (g, d) in enumerate(sorted_groups):
         print(f'  {i+1}. {g}: {d["today"]}单 ({d["today"]/grand_today*100:.1f}%)')
 
-    # Average per store
-    print(f'\n店均销量: {grand_today/len(results):.1f}单')
+    print(f'\n店均销量: {grand_today/len(results):.1f}单' if results else '')
     above_avg = len([r for r in results if r['today'] > grand_today/len(results)])
     print(f'高于均值店铺: {above_avg}/{len(results)}家')
+
+    print(f"\n✅ 分析完成")
 
 
 if __name__ == '__main__':
